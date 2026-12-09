@@ -1,6 +1,6 @@
 // Kids Brain Games service worker: caches every game so the whole collection plays offline.
 // When you add a game or change any file: add new files to FILES and bump VERSION.
-const VERSION = 'v12';
+const VERSION = 'v13';
 const CACHE = 'kids-brain-games-' + VERSION;
 const FILES = [
   './',
@@ -36,7 +36,13 @@ const FILES = [
   './thumbs/puzzle-pond.jpg',
   './puzzle-pond/',
   './puzzle-pond/index.html',
-  './puzzle-pond/icon.png'
+  './puzzle-pond/icon.png',
+  './fonts/andika-400.woff2',
+  './fonts/andika-700.woff2',
+  './thumbs/brainy-islands.jpg',
+  './brainy-islands/',
+  './brainy-islands/index.html',
+  './brainy-islands/icon.png'
 ];
 
 self.addEventListener('install', e => {

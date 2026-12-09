@@ -282,6 +282,23 @@ const GAMES = [
       return { played: levels > 0, stars, levels, endless, text: `${stars} / 90 stars · ${levels} of 30 levels` + (endless ? ` · ${endless} endless` : '') };
     },
     board: [['Pond stars', st => st.stars], ['Pond endless', st => st.endless]]
+  },
+  {
+    slug: 'brainy-islands',
+    title: 'Brainy Islands',
+    blurb: 'Year 1 entry test practice as a treasure hunt: maths, word and picture reasoning, reading passages and story writing, plus a game for each skill.',
+    skills: ['Maths', 'Verbal reasoning', 'Non-verbal reasoning', 'Reading', 'Writing'],
+    accent: '#4fb3ea', accentDark: '#0b2b48',
+    stats: id => {
+      const d = KBG.get('brainy', {}, id);
+      const keys = ['maths', 'verbal', 'nonverbal', 'reading', 'writing', 'mixed'];
+      const tried = keys.filter(k => d[k] !== undefined).length;
+      const chests = keys.filter(k => d[k] >= 12).length;
+      const stories = (d.stories || []).length;
+      return { played: tried > 0 || stories > 0 || !!d.lightning, chests, stories,
+        text: `${chests} of 6 chests · ${stories} ${stories === 1 ? 'story' : 'stories'}` + (d.lightning ? ` · Volcano best ${d.lightning}` : '') };
+    },
+    board: [['Island chests', st => st.chests], ['Stories', st => st.stories]]
   }
 ];
 
