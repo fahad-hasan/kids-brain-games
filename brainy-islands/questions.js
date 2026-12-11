@@ -9,6 +9,8 @@ const rngFor=s=>{let a=h32(s);return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
 const shuf=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const pickOne=(a,r)=>a[Math.floor(r()*a.length)];
 const cap1=s=>s[0].toUpperCase()+s.slice(1);
+const and=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+
 const range=(a,b)=>{const o=[];for(let i=a;i<=b;i++)o.push(i);return o};
 const OUT={maths:[],verbal:[],nonverbal:[],writing:[]};
 // keep at most n items of a family, chosen the same way every time
@@ -175,7 +177,7 @@ T=[];for(const tot of [10,12,15])for(let i=0;i<8;i++){const id=`m-msum:${tot}:${
  while(yes.length<3){const a=1+Math.floor(r()*(tot-2)),s=`${a} + ${tot-a}`;if(tot-a>0&&!yes.includes(s))yes.push(s)}
  while(no.length<3){const a=1+Math.floor(r()*(tot-1)),b=1+Math.floor(r()*9),s=`${a} + ${b}`;if(a+b!==tot&&!no.includes(s))no.push(s)}
  const items=shuf([...yes.map(s=>[s,1]),...no.map(s=>[s,0])],r);
- T.push({id,t:"multi",q:`Tap every sum that makes ${tot}.`,items:items.map(x=>x[0]),ok:items.map((x,j)=>x[1]?j:-1).filter(j=>j>=0),h:"Work out each sum one at a time.",e:`${yes.join(", ")} all make ${tot}.`})}
+ T.push({id,t:"multi",q:`Tap every sum that makes ${tot}.`,items:items.map(x=>x[0]),ok:items.map((x,j)=>x[1]?j:-1).filter(j=>j>=0),h:"Work out each sum one at a time.",e:`${and(yes)} all make ${tot}. ${and(no.map(s=>`${s} = ${s.split(" + ").reduce((a,b)=>a+ +b,0)}`))}, so they don't.`})}
 family("maths","m-multisum",T,18);
 T=[];for(let i=0;i<30;i++){const id=`m-ord:${i}`,r=rngFor(id),desc=r()<.35,s=new Set();const t0=1+Math.floor(r()*8),want=r()<.5?4:5;
  while(s.size<want){const t=r()<.5?t0:1+Math.floor(r()*9);s.add(10*t+Math.floor(r()*10))}
@@ -184,7 +186,7 @@ T=[];for(let i=0;i<30;i++){const id=`m-ord:${i}`,r=rngFor(id),desc=r()<.35,s=new
 family("maths","m-order",T,25);
 T=[];for(let i=0;i<30;i++){const id=`m-moe:${i}`,r=rngFor(id),odd=r()<.5,s=new Set(),items=[];
  while(items.length<6){const n=1+Math.floor(r()*60);if(s.has(n))continue;const isO=n%2===1;if(items.filter(x=>(x%2===1)===odd).length>=3&&isO===odd)continue;if(items.filter(x=>(x%2===1)!==odd).length>=3&&isO!==odd)continue;s.add(n);items.push(n)}
- T.push({id,t:"multi",q:`Tap every ${odd?"odd":"even"} number.`,items:items.map(String),ok:items.map((x,j)=>(x%2===1)===odd?j:-1).filter(j=>j>=0),h:`${odd?"Odd":"Even"} numbers end in ${odd?"1, 3, 5, 7 or 9":"0, 2, 4, 6 or 8"}.`,e:`${items.filter(x=>(x%2===1)===odd).join(", ")} are ${odd?"odd":"even"}.`})}
+ T.push({id,t:"multi",q:`Tap every ${odd?"odd":"even"} number.`,items:items.map(String),ok:items.map((x,j)=>(x%2===1)===odd?j:-1).filter(j=>j>=0),h:`${odd?"Odd":"Even"} numbers end in ${odd?"1, 3, 5, 7 or 9":"0, 2, 4, 6 or 8"}.`,e:`${and(items.filter(x=>(x%2===1)===odd))} are ${odd?"odd":"even"}: they end in ${odd?"1, 3, 5, 7 or 9":"0, 2, 4, 6 or 8"}. ${and(items.filter(x=>(x%2===1)!==odd))} are ${odd?"even":"odd"}.`})}
 family("maths","m-multioe",T,18);
 })();
 
@@ -305,7 +307,7 @@ T=[];for(let i=0;i<60;i++){const id=`n-tap:${i}`,r=rngFor(id),kind=i%4,items=[];
  while(items.length<7&&guard++<500){let t;if(kind===2)t=tk(pickOne(COLS,r),"a",Math.floor(r()*4));else if(kind===3)t=tk(pickOne(COLS,r),pickOne(SHP,r),0,r()<.45);else t=tk(pickOne(COLS,r),pickOne(SHP,r));
   if(items.includes(t))continue;const yes=test(t),cnt=items.filter(test).length;if(yes&&cnt>=want)continue;if(!yes&&items.length-cnt>=7-want)continue;items.push(t)}
  const ok=items.map((x,j)=>test(x)?j:-1).filter(j=>j>=0);if(ok.length<2)continue;
- T.push({id,t:"multi",q,items:items.map(at),ok,h:"Check each picture one at a time.",e:`There are ${ok.length} ${lab}.`})}
+ T.push({id,t:"multi",q,items:items.map(at),ok,h:"Check each picture one at a time.",e:`There are ${ok.length} ${lab}. The others don't match.`})}
 L(0,"n-tap",T,40);
 function ODD(id,q,odd,same,e,h){return{id,t:"mc",q,opts:[odd,same[0],same[0],same[0],same[0]],e,h,odd:1}}
 })();
@@ -356,18 +358,20 @@ T=[];for(const [f,pairs] of Object.entries(FAM))for(const [A,B] of pairs)for(con
  T.push(MC(id,`${cap1(A)} is to ${B} as ${C} is to ___`,D,wrong,e,h))}
 V("v-analogy",T,150);
 // odd one out by group
-const CAT={fruits:["apple","banana","grape","pear","mango","peach","cherry","plum","lemon"],vegetables:["carrot","potato","pea","onion","cabbage","broccoli","lettuce","pumpkin"],
+const CAT={fruits:["apple","banana","grape","pear","mango","peach","cherry","plum","lemon"],vegetables:["carrot","potato","pea","onion","cabbage","broccoli","lettuce","celery"],
 "farm animals":["cow","sheep","pig","goat","horse"],birds:["robin","eagle","parrot","owl","magpie","pigeon"],"sea animals":["whale","shark","octopus","crab","dolphin","jellyfish"],
 colours:["red","blue","green","yellow","purple","pink","brown"],shapes:["circle","square","triangle","rectangle","oval"],"parts of the body":["arm","leg","nose","ear","hand","foot","knee","elbow"],
 clothes:["shirt","sock","hat","coat","dress","scarf","jumper"],vehicles:["car","bus","train","truck","bike","boat","plane","tram"],furniture:["chair","table","bed","sofa","desk","cupboard"],
 "kinds of weather":["rain","snow","wind","fog","hail","storm"],"musical instruments":["drum","piano","guitar","violin","flute","trumpet"],"number words":["two","five","nine","ten","three","seven","eight"],drinks:["milk","juice","water","tea","lemonade"]};
 const near2={fruits:"vegetables",vegetables:"fruits","farm animals":"birds",birds:"farm animals","sea animals":"farm animals",vehicles:"furniture"};
-T=[];const cats=Object.keys(CAT);for(let i=0;i<300;i++){const id=`v-odd:${i}`,r=rngFor(id),A=pickOne(cats,r),B=r()<.5&&near2[A]?near2[A]:pickOne(cats.filter(c=>c!==A),r);
+// fruit names like plum, peach and lemon are also colours, so fruits and colours never share a question
+const clash=(x,y)=>(x==="fruits"&&y==="colours")||(x==="colours"&&y==="fruits");
+T=[];const cats=Object.keys(CAT);for(let i=0;i<300;i++){const id=`v-odd:${i}`,r=rngFor(id),A=pickOne(cats,r),B=r()<.5&&near2[A]?near2[A]:pickOne(cats.filter(c=>c!==A&&!clash(A,c)),r);
  const three=shuf(CAT[A],r).slice(0,3),odd=pickOne(CAT[B],r),list=shuf([...three,odd],r);
  T.push(MC(id,`Which word does not belong?\n${list.join(", ")}`,odd,three,`${cap1(three[0])}, ${three[1]} and ${three[2]} are all ${A}. ${cap1(odd)} is not.`,"Three of these belong in the same group. What is the group?"))}
 V("v-oddgroup",T,110);
-T=[];for(let i=0;i<60;i++){const id=`v-tapgrp:${i}`,r=rngFor(id),A=pickOne(cats,r),yes=shuf(CAT[A],r).slice(0,3),no=shuf(cats.filter(c=>c!==A),r).slice(0,3).map(c=>pickOne(CAT[c],r)),items=shuf([...yes,...no],r);
- T.push({id,t:"multi",q:`Tap every word that belongs with ${A}.`,items,ok:items.map((x,j)=>yes.includes(x)?j:-1).filter(j=>j>=0),h:`Which ones are ${A}?`,e:`${cap1(yes[0])}, ${yes[1]} and ${yes[2]} are ${A}.`})}
+T=[];for(let i=0;i<60;i++){const id=`v-tapgrp:${i}`,r=rngFor(id),A=pickOne(cats,r),yes=shuf(CAT[A],r).slice(0,3),no=shuf(cats.filter(c=>c!==A&&!clash(A,c)),r).slice(0,3).map(c=>pickOne(CAT[c],r)),items=shuf([...yes,...no],r);
+ T.push({id,t:"multi",q:`Tap every word that belongs with ${A}.`,items,ok:items.map((x,j)=>yes.includes(x)?j:-1).filter(j=>j>=0),h:`Which ones are ${A}?`,e:`${cap1(yes[0])}, ${yes[1]} and ${yes[2]} are ${A}. ${cap1(and(no))} are not.`})}
 V("v-tapgroup",T,25);
 // compound words
 const PRE=[["snow",["ball","man","flake","storm"]],["sun",["flower","shine","glasses","set"]],["rain",["bow","coat","drop","fall"]],["foot",["ball","print","path","step"]],["book",["shelf","worm","case","mark"]],["tooth",["brush","paste","ache"]],["sea",["shell","side","weed","horse"]],["hand",["bag","shake","stand"]],["butter",["fly","cup","milk"]],["tea",["pot","cup","spoon"]],["sand",["castle","pit","box"]],["bed",["room","time","side"]],["play",["ground","time","room"]],["door",["bell","mat","step"]]];
@@ -392,7 +396,7 @@ T=[];RHY.forEach((fam,fi)=>fam.forEach(w=>fam.forEach(c=>{if(w===c)return;const 
  T.push(MC(id,`Which word rhymes with ${w}?`,c,[...shuf(trap,r),...shuf(others,r)],`${cap1(w)} and ${c} end with the same sound.`,`Say '${w}', then say each word. Which one ends the same way?`))})));
 V("v-rhyme",T,60);
 T=[];RHY.forEach(fam=>{if(fam.length<4)return;for(let k=0;k<3;k++){const id=`v-taprhy:${fam[0]}:${k}`,r=rngFor(id),w=fam[k],yes=shuf(fam.filter(x=>x!==w),r).slice(0,3),no=shuf(RW.filter(x=>!fam.includes(x)),r).slice(0,3),items=shuf([...yes,...no],r);
- T.push({id,t:"multi",q:`Tap every word that rhymes with ${w}.`,items,ok:items.map((x,j)=>yes.includes(x)?j:-1).filter(j=>j>=0),h:`Say '${w}', then say each word after it.`,e:`${cap1(yes[0])}, ${yes[1]} and ${yes[2]} rhyme with ${w}.`})}});
+ T.push({id,t:"multi",q:`Tap every word that rhymes with ${w}.`,items,ok:items.map((x,j)=>yes.includes(x)?j:-1).filter(j=>j>=0),h:`Say '${w}', then say each word after it.`,e:`${cap1(yes[0])}, ${yes[1]} and ${yes[2]} rhyme with ${w}. ${cap1(and(no))} end with a different sound.`})}});
 V("v-taprhyme",T,25);
 // alphabetical order
 const AW=["ant","bat","bed","big","box","bus","cake","cat","cup","dog","duck","egg","fish","fox","goat","hat","hen","ice","jam","kite","lamp","lion","map","moon","nest","owl","pig","pen","queen","rain","ring","sun","sock","tree","tap","umbrella","van","web","yak","zip","apple","banana","cherry","drum","frog","grape","house","jelly","kiwi","mouse"];
@@ -489,14 +493,14 @@ T=[];PROP.forEach(([p,k])=>FRAME[k].forEach((f,fi)=>{const sent=f.replace("{p}",
  T.push(MC(id,`Which word in this sentence should start with a capital letter?\n${sent}`,p,shuf(words,r),`${cap1(p)} is ${kindWord[k]}, so it always starts with a capital letter: ${cap1(p)}.`,"Names of people, places, days and months always start with a capital letter."))}));
 W("w-capital",T,30);
 // word types
-const NOUN=["apple","teacher","school","chair","river","pencil","rabbit","castle","bicycle","garden","doctor","window","beach","jumper"],VERB=["jumped","laughed","shouted","climbed","sang","wrote","ate","swam","danced","painted"],ADJ=["happy","tall","shiny","tiny","fluffy","noisy","sleepy","enormous","brave","gentle"],ADV=["quickly","slowly","loudly","softly","under","behind","very","often"];
+const NOUN=["apple","teacher","school","chair","river","pencil","rabbit","castle","bicycle","garden","doctor","window","beach","jumper"],VERB=["jumped","laughed","shouted","climbed","sang","wrote","ate","swam","danced","hopped"],ADJ=["happy","tall","shiny","tiny","fluffy","noisy","sleepy","enormous","brave","gentle"],ADV=["quickly","slowly","loudly","softly","under","behind","very","often"];
 T=[];for(let i=0;i<90;i++){const id=`w-type:${i}`,r=rngFor(id),k=i%3,[name,list,others,def,e2]=k===0?["a noun (a naming word)",NOUN,[VERB,ADJ,ADV],"A noun names a person, place or thing.","person, place or thing"]:k===1?["a verb (a doing word)",VERB,[NOUN,ADJ,ADV],"A verb is something you do.","doing"]:["an adjective (a describing word)",ADJ,[NOUN,VERB,ADV],"An adjective describes a noun, like big or red.","describing"];
  const ans=pickOne(list,r),wrong=others.map(l=>pickOne(l,r));
  T.push(MC(id,`Which word is ${name}?`,ans,wrong,`${def} '${cap1(ans)}' is ${name.split(" (")[0]}.`,def))}
 W("w-wordtype",T,40);
 T=[];for(let i=0;i<36;i++){const id=`w-taptype:${i}`,r=rngFor(id),k=i%3,[lab,list,others]=k===0?["noun (naming word)",NOUN,[...VERB,...ADJ,...ADV]]:k===1?["verb (doing word)",VERB,[...NOUN,...ADJ,...ADV]]:["describing word",ADJ,[...NOUN,...VERB,...ADV]];
  const yes=shuf(list,r).slice(0,3),no=shuf(others,r).slice(0,3),items=shuf([...yes,...no],r);
- T.push({id,t:"multi",q:`Tap every ${lab}.`,items,ok:items.map((x,j)=>yes.includes(x)?j:-1).filter(j=>j>=0),h:k===0?"A noun is a person, a place or a thing.":k===1?"Which ones are things you can do?":"Which ones describe what something is like?",e:`${cap1(yes[0])}, ${yes[1]} and ${yes[2]} are ${k===0?"nouns":k===1?"verbs":"describing words"}.`})}
+ T.push({id,t:"multi",q:`Tap every ${lab}.`,items,ok:items.map((x,j)=>yes.includes(x)?j:-1).filter(j=>j>=0),h:k===0?"A noun is a person, a place or a thing.":k===1?"Which ones are things you can do?":"Which ones describe what something is like?",e:`${cap1(yes[0])}, ${yes[1]} and ${yes[2]} are ${k===0?"nouns":k===1?"verbs":"describing words"}. ${cap1(and(no))} are not.`})}
 W("w-taptype",T,20);
 // syllables
 const SYL=[["cat",1],["sun",1],["frog",1],["school",1],["rabbit",2],["pencil",2],["tiger",2],["monkey",2],["apple",2],["window",2],["banana",3],["elephant",3],["butterfly",3],["dinosaur",3],["kangaroo",3],["umbrella",3],["computer",3],["crocodile",3],["octopus",3],["caterpillar",4],["helicopter",4],["watermelon",4],["alligator",4],["macaroni",4]];
@@ -692,8 +696,8 @@ maths:[
 {t:"num",q:"What number comes next?\n2, 5, 8, 11, ?",a:"14",h:"How much is added each time?",e:"Add 3 each time: 11 + 3 = 14."},
 {t:"num",q:"Jo has 3 shirts and 2 pairs of shorts. How many different outfits can she make?",a:"6",h:"Each shirt can go with each pair of shorts.",e:"Each of the 3 shirts goes with 2 shorts: 2 + 2 + 2 = 6."},
 {t:"order",q:"Put these numbers in order, smallest first.",items:["19","37","61","73","91"],h:"Look at the tens digit first.",e:"19, 37, 61, 73, 91."},
-{t:"multi",q:"Tap every number that is even.",items:["14","9","22","35","8","17"],ok:[0,2,4],h:"Even numbers end in 0, 2, 4, 6 or 8.",e:"14, 22 and 8 are even."},
-{t:"multi",q:"Tap every sum that makes 10.",items:["6 + 4","3 + 8","7 + 3","5 + 4","2 + 8","9 + 2"],ok:[0,2,4],h:"Work out each sum one at a time.",e:"6 + 4, 7 + 3 and 2 + 8 all make 10."}
+{t:"multi",q:"Tap every number that is even.",items:["14","9","22","35","8","17"],ok:[0,2,4],h:"Even numbers end in 0, 2, 4, 6 or 8.",e:"14, 22 and 8 are even: they end in 4, 2 and 8. 9, 35 and 17 are odd."},
+{t:"multi",q:"Tap every sum that makes 10.",items:["6 + 4","3 + 8","7 + 3","5 + 4","2 + 8","9 + 2"],ok:[0,2,4],h:"Work out each sum one at a time.",e:"6 + 4, 7 + 3 and 2 + 8 all make 10. 3 + 8 = 11, 5 + 4 = 9 and 9 + 2 = 11, so they don't."}
 ],
 verbal:[
 ["Which word rhymes with cake?",["lake","cat","kick","cook"],"Cake and lake both end with the 'ake' sound.","Say each word. Which one ends like c-ake?"],
@@ -728,9 +732,9 @@ verbal:[
 ["Sam was so ___ that he ate three sandwiches.",["hungry","sleepy","tidy","quiet"],"Eating lots of food shows Sam was hungry.","Why would someone eat three sandwiches?"],
 ["What is a baby frog called?",["a tadpole","a foal","a cub","a chick"],"A baby frog is a tadpole. It lives in water and grows legs later.","It wiggles in ponds before it grows legs."],
 ["A group of fish swimming together is called a ___",["school","herd","flock","pack"],"A group of fish is a school. A flock is birds, a herd is cows.","It is the same word as a place you go to learn!"],
-{t:"multi",q:"Tap every word that means happy.",items:["glad","joyful","cross","cheerful","grumpy","upset"],ok:[0,1,3],h:"Imagine a smiley face. Which words go with it?",e:"Glad, joyful and cheerful all mean happy."},
-{t:"multi",q:"Tap every word that rhymes with light.",items:["kite","bite","lit","night","late","white"],ok:[0,1,3,5],h:"Say 'light', then say each word after it.",e:"Kite, bite, night and white all end with the 'ite' sound."},
-{t:"multi",q:"Tap every animal that lives in water.",items:["whale","shark","camel","octopus","horse","owl"],ok:[0,1,3],h:"Which ones could you see at the aquarium?",e:"Whales, sharks and octopuses live in the sea."},
+{t:"multi",q:"Tap every word that means happy.",items:["glad","joyful","cross","cheerful","grumpy","upset"],ok:[0,1,3],h:"Imagine a smiley face. Which words go with it?",e:"Glad, joyful and cheerful all mean happy. Cross, grumpy and upset do not."},
+{t:"multi",q:"Tap every word that rhymes with light.",items:["kite","bite","lit","night","late","white"],ok:[0,1,3,5],h:"Say 'light', then say each word after it.",e:"Kite, bite, night and white all end with the 'ite' sound. Lit and late sound different."},
+{t:"multi",q:"Tap every animal that lives in water.",items:["whale","shark","camel","octopus","horse","owl"],ok:[0,1,3],h:"Which ones could you see at the aquarium?",e:"Whales, sharks and octopuses live in the sea. Camels, horses and owls live on land."},
 {t:"order",q:"Put these words in order, smallest size first.",items:["tiny","small","big","huge"],h:"Which word means really, really small?",e:"Tiny, small, big, huge."},
 {t:"order",q:"Put these words in alphabetical order.",items:["bat","bed","big","box","bus"],h:"They all start with b. Look at the second letter: a, e, i, o, u.",e:"bat, bed, big, box, bus."}
 ],
@@ -771,8 +775,8 @@ nonverbal:[
 ["What comes next?",["@face-sad","@face-happy","@face-neutral","@face-wink"],"The faces go happy, sad, happy, sad. Next is a sad face.","Say each face out loud: happy, sad…",{seq:["face-happy","face-sad","face-happy","face-sad","face-happy","?"]}],
 ["What comes next?",["@kt3","@kt1","@kt2","@kt0"],"The triangle makes a quarter turn each time: up, right, down, then left.","Watch which way the point of the triangle faces.",{seq:["kt0","kt1","kt2","?"]}],
 {t:"num",q:"How many smiling faces can you see?",a:"4",v:{seq:["face-happy","face-sad","face-happy","face-neutral","face-happy","face-sad","face-happy"]},h:"Look for the mouths that curve up.",e:"There are 4 smiling faces."},
-{t:"multi",q:"Tap every triangle.",items:["@rt","@bs","@yt","@gc","@bt","@rd","@gt"],ok:[0,2,4,6],h:"Triangles have 3 corners and 3 sides.",e:"There are 4 triangles: red, yellow, blue and green."},
-{t:"multi",q:"Tap every arrow that points up.",items:["@ra0","@ba1","@ga0","@ya2","@ba0","@ra3"],ok:[0,2,4],h:"Up means towards the top of the screen.",e:"Three arrows point up: red, green and blue."},
+{t:"multi",q:"Tap every triangle.",items:["@rt","@bs","@yt","@gc","@bt","@rd","@gt"],ok:[0,2,4,6],h:"Triangles have 3 corners and 3 sides.",e:"There are 4 triangles: red, yellow, blue and green. The others are a square, a circle and a diamond."},
+{t:"multi",q:"Tap every arrow that points up.",items:["@ra0","@ba1","@ga0","@ya2","@ba0","@ra3"],ok:[0,2,4],h:"Up means towards the top of the screen.",e:"Three arrows point up: red, green and blue. The others point right, down or left."},
 {t:"order",q:"Put the shapes in order, fewest corners first.",items:["@bc","@rt","@gs"],h:"Count the corners. A circle has none!",e:"Circle (0), triangle (3), square (4)."},
 {t:"num",q:"How many squares can you see?",a:"5",v:{grid:1},h:"Don't forget the big square around the outside!",e:"4 small squares plus 1 big square = 5."},
 {t:"num",q:"How many sides do 3 triangles have altogether?",a:"9",h:"Each triangle has 3 sides.",e:"3 + 3 + 3 = 9."}
@@ -801,7 +805,7 @@ writing:[
 ["Which word in the middle of this sentence needs a capital letter?\nOn saturday we went to the zoo.",["saturday","went","zoo","we"],"Days of the week always start with a capital letter: Saturday.","Which word is the name of a day?"],
 {t:"order",q:"Put the words in order to make a sentence.",items:["The","dog","ran","to","the","park."],h:"Which word has the capital letter? Which has the full stop?",e:"The dog ran to the park."},
 {t:"order",q:"Put the story in order.",items:["Sam planted a seed.","He watered it every day.","A little shoot came up.","It grew into a tall sunflower."],h:"What has to happen before anything can grow?",e:"Plant, water, shoot, sunflower."},
-{t:"multi",q:"Tap every noun (naming word).",items:["teacher","jumped","apple","quickly","school","loudly"],ok:[0,2,4],h:"A noun is a person, a place or a thing.",e:"Teacher (a person), apple (a thing) and school (a place) are nouns."},
+{t:"multi",q:"Tap every noun (naming word).",items:["teacher","jumped","apple","quickly","school","loudly"],ok:[0,2,4],h:"A noun is a person, a place or a thing.",e:"Teacher (a person), apple (a thing) and school (a place) are nouns. Jumped is a doing word, and quickly and loudly describe how something is done."},
 {t:"num",q:"How many syllables (beats) are in elephant?",a:"3",h:"Clap it out slowly.",e:"El-e-phant has 3 beats."},
 {t:"num",q:"How many words in this sentence start with a capital letter?\nOn Monday, Ella and Tom went to Bondi Beach.",a:"6",h:"Point at each word and check its first letter.",e:"On, Monday, Ella, Tom, Bondi and Beach: 6 words."}
 ]};
