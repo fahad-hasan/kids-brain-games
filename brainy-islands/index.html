@@ -68,6 +68,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--ink);outline
 .isle p{margin:2px 0 10px;font-size:15px;opacity:.85}
 .isle .st{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
 .isle .st svg{width:30px;height:26px;flex:none}
+.isle .seen{display:block;font-weight:700;opacity:.8}
 .games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .game{border:0;border-radius:20px;background:var(--sand);color:var(--sandink);text-align:left;cursor:pointer;padding:14px;display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;border-left:7px solid var(--c);transition:transform .15s}
 .game:hover{transform:translateY(-2px)}
@@ -247,215 +248,11 @@ details.sty div{white-space:pre-wrap;margin-top:8px}
 <div id="app"><div class="wrap"><h1>Brainy Islands</h1><p>Loading…</p></div></div>
 <div class="modal" id="modal" hidden><div class="mbox"><h3 id="mt">Finish?</h3><p id="mm"></p><div class="nav"><button class="btn ghost" id="mno">Keep going</button><span class="sp"></span><button class="btn" id="myes">Finish</button></div></div></div>
 <script src="../shared/profiles.js"></script>
+<script src="questions.js"></script>
 <script>
 {
-/* ================= QUESTION BANKS =================
-   Multiple choice: [question, [correct, ...wrong], explanation, hint, visual?]
-   Other types: {t:"num"|"order"|"multi", ...}
-   Shape tokens: colour r/b/y/g + shape c/s/t/d/a(arrow) + optional turn 0-3 + "." for small */
-const BANK={
-maths:[
-["What is 7 + 8?",["15","14","16","13"],"7 + 3 makes 10, then 5 more makes 15.","Make 10 first: 7 + 3 = 10. How many are left over from the 8?"],
-["What is 20 − 6?",["14","16","13","12"],"Count back 6 from 20: 19, 18, 17, 16, 15, 14.","Count back 6 jumps from 20 on your fingers."],
-["9 + ? = 17. What is the missing number?",["8","7","9","6"],"9 + 1 makes 10, then 7 more makes 17. 1 + 7 = 8.","Count on from 9 until you reach 17. How many jumps?"],
-["Sam has 12 stickers. He gives 5 away, then gets 3 more. How many does he have now?",["10","9","4","20"],"12 − 5 = 7, then 7 + 3 = 10.","Do it in two steps: take away 5 first, then add 3."],
-["Count in 5s: 15, 20, 25, ?, 35",["30","26","40","28"],"Counting in fives, 30 comes after 25.","Each number is 5 more than the one before."],
-["Which number is the biggest?",["74","47","70","44"],"74 has 7 tens and 4 ones, more than the others.","Look at the tens first. Which numbers have the most tens?"],
-["What is half of 18?",["9","8","6","10"],"9 + 9 = 18, so half of 18 is 9.","Which number added to itself makes 18?"],
-["What is double 7?",["14","13","12","77"],"Double 7 means 7 + 7 = 14.","Double means add the number to itself."],
-["There are 3 bags. Each bag has 4 apples. How many apples altogether?",["12","7","10","16"],"4 + 4 + 4 = 12.","Draw 3 bags with 4 dots in each, then count every dot."],
-["What time does this clock show?",["3 o'clock","12 o'clock","Half past 3","9 o'clock"],"The long hand points to 12 and the short hand points to 3.","The short hand shows the hour. The long hand on 12 means o'clock.",{clock:[3,0]}],
-["What time does this clock show?",["Half past 7","Half past 6","7 o'clock","6 o'clock"],"The long hand on 6 means half past. The short hand has just gone past 7.","The long hand on 6 means half past. Which number has the short hand just gone past?",{clock:[7,30]}],
-["What number is 10 more than 36?",["46","37","26","45"],"Adding 10 makes the tens go up by one: 36 becomes 46.","When you add 10, only the tens digit changes."],
-["You have a 50c coin and two 20c coins. How much money is that?",["90c","70c","72c","$1"],"50 + 20 + 20 = 90 cents.","Start at 50, then count on 20, and 20 more."],
-["Mia is 4th in a line. There are 3 people behind her. How many people are in the line?",["7","6","8","4"],"3 people in front, then Mia, then 3 behind: 3 + 1 + 3 = 7.","Draw it: 3 people, then Mia, then 3 more."],
-["10 lollies are shared equally between 2 friends. How many does each friend get?",["5","4","8","6"],"5 + 5 = 10, so each friend gets 5.","Share them out one at a time, one for you, one for me."],
-["Which number is odd?",["15","12","18","20"],"Odd numbers end in 1, 3, 5, 7 or 9. 15 ends in 5.","Look at the last digit of each number."],
-["Which number has 6 tens and 3 ones?",["63","36","603","9"],"6 tens is 60, plus 3 ones makes 63.","The tens digit comes first, then the ones."],
-["15 − ? = 8. What is the missing number?",["7","8","6","23"],"8 + 7 = 15, so 15 − 7 = 8.","Count up from 8 to 15."],
-["A spider has 8 legs. How many legs do 2 spiders have?",["16","10","14","18"],"8 + 8 = 16.","Add 8 and 8."],
-["How many corners do a rectangle and a triangle have altogether?",["7","6","8","5"],"A rectangle has 4 corners and a triangle has 3. 4 + 3 = 7.","Count the corners on each shape, then add them."],
-["Today is Monday. What day will it be in 3 days?",["Thursday","Wednesday","Friday","Tuesday"],"Tuesday is 1, Wednesday is 2, Thursday is 3.","Say the days after Monday and count 3."],
-["Tom is 6. His sister is 3 years older. How old will his sister be in 2 years?",["11","9","8","10"],"His sister is 6 + 3 = 9 now. In 2 years she will be 11.","First work out how old his sister is now."],
-["Ben has 9 marbles. Ali has 4 more than Ben. How many marbles do they have together?",["22","13","18","17"],"Ali has 9 + 4 = 13. Together: 9 + 13 = 22.","First work out how many marbles Ali has."],
-["What is 5 + 5 + 5 + 5?",["20","25","15","10"],"Four fives: 5, 10, 15, 20.","Count in fives, four times."],
-["Which sum is the same as 8 + 6?",["10 + 4","10 + 6","7 + 5","9 + 4"],"8 + 6 = 14, and 10 + 4 = 14 too.","Work out 8 + 6 first, then check each choice."],
-["A pencil costs 30c. How much do 3 pencils cost?",["90c","60c","33c","$1"],"30 + 30 + 30 = 90 cents.","Count in 30s three times."],
-["What number comes next?\n1, 3, 5, 7, ?",["9","8","10","11"],"Add 2 each time.","How much bigger is each number than the one before?"],
-["What number comes next?\n1, 2, 4, 8, ?",["16","10","12","9"],"Each number is doubled: 8 + 8 = 16.","2 is double 1. 4 is double 2…"],
-["What number comes next?\n20, 18, 16, 14, ?",["12","13","10","15"],"Take away 2 each time.","How much smaller is each number?"],
-["What number is missing?\n3, 6, ?, 12, 15",["9","8","10","7"],"Count in 3s: 3, 6, 9, 12, 15.","How much bigger is each number?"],
-["If ▲ = 2 and ● = 3, what is ▲ + ● + ●?",["8","7","5","6"],"2 + 3 + 3 = 8.","Swap each shape for its number, then add."],
-["1 apple weighs the same as 2 pears. How many pears weigh the same as 3 apples?",["6","5","3","4"],"Each apple matches 2 pears: 2 + 2 + 2 = 6.","Each apple is the same as 2 pears."],
-["A frog jumps 2 steps forward then 1 step back on each go. After 3 goes, how far forward is it?",["3 steps","6 steps","9 steps","2 steps"],"Each go it ends up 1 step further forward. 3 goes = 3 steps.","Where is the frog after just 1 go?"],
-["The first picture shows the books I read last week. My friend Jason read twice as many books as I did. Which picture shows how many books Jason read?",["@n-book-4","@n-book-3","@n-book-2","@n-book-1"],"I read 2 books. Twice as many means 2 + 2 = 4.","Twice as many means double.",{seq:["n-book-2"]}],
-["Mia had these apples. She ate 2 of them. Which picture shows how many are left?",["@n-apple-3","@n-apple-2","@n-apple-5","@n-apple-7"],"Mia had 5 apples. 5 − 2 = 3.","Count the apples first, then take away 2.",{seq:["n-apple-5"]}],
-["Which picture has the most stars?",["@n-star-7","@n-star-5","@n-star-6","@n-star-4"],"7 is more than 6, 5 or 4.","Count each group carefully, then compare."],
-["Sam has these balloons. Lily has 3 more than Sam. Which picture shows Lily's balloons?",["@n-balloon-7","@n-balloon-4","@n-balloon-6","@n-balloon-1"],"Sam has 4 balloons. 4 + 3 = 7.","Count Sam's balloons, then count on 3.",{seq:["n-balloon-4"]}],
-["These fish are shared equally between 2 bowls. How many fish go in each bowl?",["4","2","6","8"],"There are 8 fish. 4 + 4 = 8, so each bowl gets 4.","Share them out one at a time into two bowls.",{seq:["n-fish-8"]}],
-["Which picture shows half of these pencils?",["@n-pencil-3","@n-pencil-2","@n-pencil-4","@n-pencil-6"],"There are 6 pencils. Half of 6 is 3.","Which number added to itself makes 6?",{seq:["n-pencil-6"]}],
-["Which picture shows 2 fewer books than this one?",["@n-book-3","@n-book-7","@n-book-5","@n-book-2"],"There are 5 books. 2 fewer is 5 − 2 = 3.","Fewer means less. Take away 2.",{seq:["n-book-5"]}],
-["Tom has these stars. He gets the same number again. Which picture shows how many he has now?",["@n-star-6","@n-star-4","@n-star-5","@n-star-3"],"Tom has 3 stars. The same again is 3 + 3 = 6.","The same number again means double.",{seq:["n-star-3"]}],
-{t:"num",q:"How many more apples are there than stars?",a:"2",v:{seq:["n-apple-6","n-star-4"]},h:"Count the apples, count the stars, then find the difference.",e:"6 apples and 4 stars. 6 − 4 = 2."},
-{t:"num",q:"Each balloon costs 5c. How many cents do these balloons cost altogether?",a:"15",v:{seq:["n-balloon-3"]},h:"Count in 5s, once for each balloon.",e:"3 balloons: 5, 10, 15 cents."},
-{t:"num",q:"What is 13 + 9?",a:"22",h:"13 + 7 makes 20. Then add the last 2.",e:"13 + 7 = 20, then 2 more makes 22."},
-{t:"num",q:"A box holds 10 eggs. How many eggs are in 4 boxes?",a:"40",h:"Count in tens, 4 times.",e:"10, 20, 30, 40."},
-{t:"num",q:"There were 25 birds on a tree. 9 flew away. How many birds are left?",a:"16",h:"Take away 5 to get to 20, then take away 4 more.",e:"25 − 5 = 20, then 20 − 4 = 16."},
-{t:"num",q:"What is double 12?",a:"24",h:"Double 10, double 2, then add them together.",e:"Double 10 is 20 and double 2 is 4. 20 + 4 = 24."},
-{t:"num",q:"What number comes next?\n2, 5, 8, 11, ?",a:"14",h:"How much is added each time?",e:"Add 3 each time: 11 + 3 = 14."},
-{t:"num",q:"Jo has 3 shirts and 2 pairs of shorts. How many different outfits can she make?",a:"6",h:"Each shirt can go with each pair of shorts.",e:"Each of the 3 shirts goes with 2 shorts: 2 + 2 + 2 = 6."},
-{t:"order",q:"Put these numbers in order, smallest first.",items:["19","37","61","73","91"],h:"Look at the tens digit first.",e:"19, 37, 61, 73, 91."},
-{t:"multi",q:"Tap every number that is even.",items:["14","9","22","35","8","17"],ok:[0,2,4],h:"Even numbers end in 0, 2, 4, 6 or 8.",e:"14, 22 and 8 are even."},
-{t:"multi",q:"Tap every sum that makes 10.",items:["6 + 4","3 + 8","7 + 3","5 + 4","2 + 8","9 + 2"],ok:[0,2,4],h:"Work out each sum one at a time.",e:"6 + 4, 7 + 3 and 2 + 8 all make 10."}
-],
-verbal:[
-["Which word rhymes with cake?",["lake","cat","kick","cook"],"Cake and lake both end with the 'ake' sound.","Say each word. Which one ends like c-ake?"],
-["What is the opposite of tall?",["short","big","long","thin"],"Tall and short are opposites.","Think of a giraffe next to a mouse."],
-["Which word means the same as big?",["large","tiny","quick","soft"],"Big and large mean the same thing.","Which word could swap in for 'big' in 'a big dog'?"],
-["Which is a compound word (two words joined together)?",["rainbow","rabbit","river","ribbon"],"Rain + bow = rainbow.","Can you split one of them into two real words?"],
-["Which word does not belong?\napple, banana, carrot, grape",["carrot","apple","banana","grape"],"A carrot is a vegetable. The others are fruits.","Which one grows under the ground?"],
-["What is the opposite of arrive?",["leave","come","reach","land"],"Arrive means to get somewhere. Leave means to go away.","You arrive at a party. What do you do at the end?"],
-["Which word is the odd one out?\nhappy, glad, cheerful, sad",["sad","happy","glad","cheerful"],"Happy, glad and cheerful mean nearly the same. Sad is the opposite.","Three of these are happy feelings."],
-["Which word comes first in alphabetical order?",["bat","cat","dog","egg"],"b comes before c, d and e in the alphabet.","Look at the first letter of each word."],
-["Bird is to nest as bee is to ___",["hive","honey","flower","tree"],"A bird lives in a nest. A bee lives in a hive.","Where does a bird live? Where does a bee live?"],
-["Glove is to hand as sock is to ___",["foot","shoe","leg","toe"],"A glove goes on a hand. A sock goes on a foot.","What does a glove go on? What does a sock go on?"],
-["Ann is taller than Bo. Bo is taller than Cy. Who is the shortest?",["Cy","Ann","Bo","They are all the same"],"Ann is tallest, then Bo, then Cy.","Line them up from tallest to shortest."],
-["All bloops are blue. Zed is a bloop. What colour is Zed?",["blue","red","green","We can't tell"],"Every bloop is blue, and Zed is a bloop.","Is Zed one of the bloops?"],
-["Kim has more apples than Joe. Joe has more apples than Pat. Who has the most?",["Kim","Joe","Pat","Kim and Pat"],"Kim has the most, then Joe, then Pat.","Line them up from most to fewest."],
-["Sun is to day as moon is to ___",["night","star","sky","sleep"],"We see the sun in the day and the moon at night.","When do we see the sun? When do we see the moon?"],
-["Tim came 2nd in a race. Sue finished just before Tim. What place did Sue come?",["1st","3rd","2nd","4th"],"Just before 2nd is 1st.","Who finishes just before 2nd?"],
-["Up is to down as in is to ___",["out","on","under","inside"],"Up and down are opposites. In and out are opposites.","Up and down are opposites."],
-["Tomorrow is Saturday. What day was yesterday?",["Thursday","Friday","Sunday","Wednesday"],"If tomorrow is Saturday, today is Friday, so yesterday was Thursday.","If tomorrow is Saturday, what day is today?"],
-["Which word means the same as tiny?",["small","huge","loud","fast"],"Tiny and small both mean not very big.","Which word could swap in for 'tiny' in 'a tiny ant'?"],
-["What is the opposite of empty?",["full","open","clean","light"],"An empty cup has nothing in it. A full cup is filled up.","Think of a cup of water."],
-["Puppy is to dog as kitten is to ___",["cat","mouse","pet","milk"],"A puppy is a baby dog. A kitten is a baby cat.","A puppy is a baby dog. What is a kitten a baby of?"],
-["Hot is to cold as wet is to ___",["dry","rain","warm","water"],"Hot and cold are opposites. Wet and dry are opposites.","Hot and cold are opposites. What is the opposite of wet?"],
-["Which word fits in front of all of these?\n___ball, ___man, ___flake",["snow","foot","rain","sun"],"Snowball, snowman and snowflake.","Think of winter."],
-["Which small word is hidden inside carpet?",["pet","cap","tar","apt"],"car-PET. (The word car is hidden there too!)","Cover up the first three letters."],
-["Which word does not belong?\nlion, tiger, cheetah, goldfish",["goldfish","lion","tiger","cheetah"],"Lions, tigers and cheetahs are big wild cats. A goldfish is not.","Three of these are big cats."],
-["Which word belongs with these?\nhammer, saw, spanner",["drill","apple","sock","cloud"],"A hammer, saw, spanner and drill are all tools.","What are a hammer, a saw and a spanner?"],
-["Mix up the letters of pot. Which word can you make?",["top","pet","tap","pit"],"p-o-t can be rearranged into t-o-p.","Use only the letters p, o and t."],
-["Which word makes a new word with all of these?\nstar___, gold___, sword___",["fish","ball","light","man"],"Starfish, goldfish and swordfish are all sea animals.","They are all things that swim."],
-["If A = 1, B = 2 and C = 3, what does 3 1 2 spell?",["CAB","BAD","ACE","CAT"],"3 is C, 1 is A, 2 is B: CAB.","Swap each number for its letter."],
-["In a secret code, each letter moves one step along the alphabet. CAT becomes DBU. What does DOG become?",["EPH","CNF","EOG","DPH"],"D moves to E, O moves to P, G moves to H: EPH.","Do one letter at a time. What letter comes after D?"],
-["Sam was so ___ that he ate three sandwiches.",["hungry","sleepy","tidy","quiet"],"Eating lots of food shows Sam was hungry.","Why would someone eat three sandwiches?"],
-["What is a baby frog called?",["a tadpole","a foal","a cub","a chick"],"A baby frog is a tadpole. It lives in water and grows legs later.","It wiggles in ponds before it grows legs."],
-["A group of fish swimming together is called a ___",["school","herd","flock","pack"],"A group of fish is a school. A flock is birds, a herd is cows.","It is the same word as a place you go to learn!"],
-{t:"multi",q:"Tap every word that means happy.",items:["glad","joyful","cross","cheerful","grumpy","upset"],ok:[0,1,3],h:"Imagine a smiley face. Which words go with it?",e:"Glad, joyful and cheerful all mean happy."},
-{t:"multi",q:"Tap every word that rhymes with light.",items:["kite","bite","lit","night","late","white"],ok:[0,1,3,5],h:"Say 'light', then say each word after it.",e:"Kite, bite, night and white all end with the 'ite' sound."},
-{t:"multi",q:"Tap every animal that lives in water.",items:["whale","shark","camel","octopus","horse","owl"],ok:[0,1,3],h:"Which ones could you see at the aquarium?",e:"Whales, sharks and octopuses live in the sea."},
-{t:"order",q:"Put these words in order, smallest size first.",items:["tiny","small","big","huge"],h:"Which word means really, really small?",e:"Tiny, small, big, huge."},
-{t:"order",q:"Put these words in alphabetical order.",items:["bat","bed","big","box","bus"],h:"They all start with b. Look at the second letter: a, e, i, o, u.",e:"bat, bed, big, box, bus."}
-],
-nonverbal:[
-["What comes next?",["@bs","@rc","@yt","@gs"],"The pattern repeats: red circle, blue square.","Say the colours out loud: red, blue, red, blue…",{seq:["rc","bs","rc","bs","rc","?"]}],
-["What comes next?",["@yt","@bc","@ys","@rt"],"Each group is two yellow triangles then a blue circle. The second triangle is missing.","Find the group of shapes that repeats.",{seq:["yt","yt","bc","yt","yt","bc","yt","?"]}],
-["What comes next?",["@yt","@yc","@bt","@rs"],"Each colour has a circle, then a square, then a triangle. Yellow needs its triangle.","Look at the colours first, then the shapes inside each colour.",{seq:["rc","rs","rt","bc","bs","bt","yc","ys","?"]}],
-["Which shape is the odd one out?",["@gs","@rt","@bt","@yt"],"All the others are triangles.","Count the corners on each shape."],
-["How many triangles can you see?",["4","3","5","2"],"There are 4 triangles: red, yellow, red and blue.","Triangles have 3 corners. Point and count.",{seq:["rt","bs","yt","gc","rt","bt","ys"]}],
-["Which letter looks the same in a mirror?",["A","B","R","F"],"A is the same on both sides, so its mirror picture looks the same.","Imagine folding each letter down the middle."],
-["How many faces (flat sides) does a cube have?",["6","4","8","12"],"A cube has 6 faces, like a dice.","Think of a dice. Count its sides."],
-["You face the door, then turn right two times. Which way are you facing now?",["Away from the door","Towards the door","Towards your left","Towards your right"],"Two right turns make a half turn, so you face the opposite way.","Stand up and try it!"],
-["The arrow turns each time. What comes next?",["@ra0","@ra2","@ra1","@ba0"],"The arrow makes a quarter turn clockwise each time: up, right, down, left, then up again.","Watch which way the arrow points each time.",{seq:["ra0","ra1","ra2","ra3","?"]}],
-["What comes next?",["@ba0","@ba2","@ba1","@ba3"],"The pattern is up, up, down. After one up arrow comes another up arrow.","Find the group of arrows that repeats.",{seq:["ba0","ba0","ba2","ba0","ba0","ba2","ba0","?"]}],
-["Look at the top row. Do the same to the bottom row. What goes in the empty box?",["@bs.","@bs","@rs.","@bc."],"In the top row the big shape becomes small. So the big blue square becomes a small blue square.","What changes from the first box to the second?",{matrix:["rc","rc.","bs","?"]}],
-["Look at the top row. Do the same to the bottom row. What goes in the empty box?",["@ga3","@ga1","@ga0","@ra3"],"The arrow turns to face the opposite way. A green arrow pointing right becomes a green arrow pointing left.","Which way does the arrow point in each box on the top row?",{matrix:["ra0","ra2","ga1","?"]}],
-["Look at the top row. Do the same to the bottom row. What goes in the empty box?",["@bs","@ys","@bt","@rs"],"Yellow changes to blue but the shape stays the same. The yellow square becomes a blue square.","Does the colour change or the shape change?",{matrix:["yt","bt","ys","?"]}],
-["Which arrow is the odd one out?",["@ya3","@ra1","@ba1","@ga1"],"The other arrows all point right. The yellow one points left.","Look at which way each arrow points, not the colour."],
-["A mirror stands beside this arrow. What does the arrow look like in the mirror?",["@ba3","@ba1","@ba0","@ba2"],"A mirror at the side swaps left and right, so a right arrow looks like a left arrow.","Hold your hand up to a mirror and point right.",{seq:["ba1"]}],
-["This arrow makes a half turn. Which way does it point now?",["@ra2","@ra0","@ra1","@ra3"],"A half turn makes it face the opposite way: up becomes down.","A half turn is like turning around to face behind you.",{seq:["ra0"]}],
-["A square piece of paper is cut from one corner to the opposite corner. What shapes do you get?",["2 triangles","2 squares","2 circles","4 triangles"],"Cutting a square from corner to corner makes 2 triangles.","Draw a square, then draw a line from corner to corner."],
-["How many shapes are NOT circles?",["3","4","2","7"],"The square, triangle and diamond are not circles: 3.","Point at every shape that is round. Then count the others.",{seq:["bc","rs","gc","yt","bc","rd","yc"]}],
-["Each row and each column has one of each shape. What goes in the empty box?",["@bs","@rc","@yt","@gd"],"The bottom row already has a yellow triangle and a red circle, so it needs the blue square.","Look at the bottom row. Which shape is missing?",{latin:[["rc","bs","yt"],["bs","yt","rc"],["yt","rc","?"]]}],
-["Each row and each column has one of each arrow. What goes in the empty box?",["@ga0","@ga1","@ga2","@ga3"],"The bottom row already has a down arrow and a right arrow, so it needs the up arrow.","Look at the middle column too. Which arrow is missing?",{latin:[["ga0","ga1","ga2"],["ga1","ga2","ga0"],["ga2","?","ga1"]]}],
-["Amy, Ben and Cal each have one pet: a cat, a dog or a fish. Amy does not have the cat or the dog. Ben does not have the cat. Which pet does Cal have?",["the cat","the dog","the fish","no pet"],"Amy must have the fish. Ben can't have the cat, so he has the dog. That leaves the cat for Cal.","Work out Amy's pet first."],
-["Which face does not belong with the others?",["@face-neutral","@face-happy","@face-happy","@face-happy","@face-happy"],"All the other faces are smiling. This one has a straight mouth.","Look closely at each mouth."],
-["Which face does not belong with the others?",["@face-wink","@face-happy","@face-happy","@face-happy","@face-happy"],"This face has one eye closed. The others have both eyes open.","Look closely at the eyes."],
-["Which face does not belong with the others?",["@face-surprised","@face-sad","@face-sad","@face-sad","@face-sad"],"The other faces are sad. This one has a round open mouth because it is surprised.","Look at each mouth carefully."],
-["Which shape does not belong with the others?",["@oc","@kc","@kc","@kc","@kc"],"This circle is white inside. The others are coloured in black.","Look at the inside of each circle."],
-["Which shape does not belong with the others?",["@ot.","@ot","@ot","@ot","@ot"],"This triangle is smaller than the others.","Look at the size of each triangle."],
-["Which shape does not belong with the others?",["@kt2","@kt","@kt","@kt","@kt"],"This triangle is upside down. The others point up.","Which way does each triangle point?"],
-["The two circles at the top go together in a certain way. Which shape goes in the empty box so the triangles go together in the same way?",["@kt.","@kt2.","@ot.","@kt"],"The big white circle becomes a small black circle. So the big white triangle becomes a small black triangle, still pointing up.","What changes from the first circle to the second: the size, the colour, or both?",{matrix:["oc","kc.","ot","?"]}],
-["The two squares at the top go together in a certain way. Which shape goes in the empty box so the diamonds go together in the same way?",["@od.","@kd.","@od","@os."],"The big black square becomes a small white square. So the big black diamond becomes a small white diamond.","What changes: the size, the colour, or both?",{matrix:["ks","os.","kd","?"]}],
-["The two triangles at the top go together in a certain way. Which shape goes in the empty box so the bottom row goes together in the same way?",["@ot2","@ot","@kt2","@ot."],"The black triangle turns upside down. So the white triangle turns upside down too, and stays white.","What happens to the first triangle?",{matrix:["kt","kt2","ot","?"]}],
-["The two squares at the top go together in a certain way. Which shape goes in the empty box so the circles go together in the same way?",["@kc","@oc","@kc.","@ks"],"The small square becomes big and stays the same colour. So the small black circle becomes a big black circle.","Does the size change? Does the colour change?",{matrix:["os.","os","kc.","?"]}],
-["What comes next?",["@oc.","@oc","@kc.","@kc"],"The pattern goes big, small, big, small. Next is a small white circle.","Look at the size of each circle.",{seq:["oc","oc.","oc","oc.","oc","?"]}],
-["What comes next?",["@ks","@os","@kc","@ks."],"The pattern goes black, white, black, white. Next is a big black square.","Look at the colours: black, white…",{seq:["ks","os","ks","os","ks","os","?"]}],
-["What comes next?",["@face-sad","@face-happy","@face-neutral","@face-wink"],"The faces go happy, sad, happy, sad. Next is a sad face.","Say each face out loud: happy, sad…",{seq:["face-happy","face-sad","face-happy","face-sad","face-happy","?"]}],
-["What comes next?",["@kt3","@kt1","@kt2","@kt0"],"The triangle makes a quarter turn each time: up, right, down, then left.","Watch which way the point of the triangle faces.",{seq:["kt0","kt1","kt2","?"]}],
-{t:"num",q:"How many smiling faces can you see?",a:"4",v:{seq:["face-happy","face-sad","face-happy","face-neutral","face-happy","face-sad","face-happy"]},h:"Look for the mouths that curve up.",e:"There are 4 smiling faces."},
-{t:"multi",q:"Tap every triangle.",items:["@rt","@bs","@yt","@gc","@bt","@rd","@gt"],ok:[0,2,4,6],h:"Triangles have 3 corners and 3 sides.",e:"There are 4 triangles: red, yellow, blue and green."},
-{t:"multi",q:"Tap every arrow that points up.",items:["@ra0","@ba1","@ga0","@ya2","@ba0","@ra3"],ok:[0,2,4],h:"Up means towards the top of the screen.",e:"Three arrows point up: red, green and blue."},
-{t:"order",q:"Put the shapes in order, fewest corners first.",items:["@bc","@rt","@gs"],h:"Count the corners. A circle has none!",e:"Circle (0), triangle (3), square (4)."},
-{t:"num",q:"How many squares can you see?",a:"5",v:{grid:1},h:"Don't forget the big square around the outside!",e:"4 small squares plus 1 big square = 5."},
-{t:"num",q:"How many sides do 3 triangles have altogether?",a:"9",h:"Each triangle has 3 sides.",e:"3 + 3 + 3 = 9."}
-],
-writing:[
-["Which word is a noun (a naming word)?",["dog","jump","happy","quickly"],"A dog is a thing you can name.","A noun is a person, place or thing. Which one could you pat?"],
-["Which word is spelled correctly?",["because","becaus","becuse","bekause"],"Because is spelled b-e-c-a-u-s-e.","Say it slowly: be-cause. Listen for the 'au' and the 'se' at the end."],
-["What is the plural of fox (more than one)?",["foxes","foxs","foxies","fox"],"Words ending in x add 'es': foxes.","Say 'two foxes' out loud. Hear the extra sound at the end?"],
-["Which sentence is written correctly?",["The cat sat on the mat.","the cat sat on the mat.","The cat sat on the mat","the Cat sat on the mat"],"A sentence starts with a capital letter and ends with a full stop.","Check how each sentence starts and how it ends."],
-["Yesterday I ___ to school. Which word fits?",["ran","runned","runs","running"],"Run is a tricky word. Yesterday I ran.","This one does not just add -ed. What would you say?"],
-["Choose the word that fits: I ___ a red ball.",["have","has","haves","having"],"We say 'I have'. 'Has' goes with he, she or it.","Say each one out loud with 'I' at the front."],
-["Which mark goes at the end?\nWhere is my hat",["?","!",".",","],"The sentence is asking something, so it needs a question mark.","Is the person telling you something or asking you something?"],
-["Which word is a verb (a doing word)?",["swim","blue","chair","soft"],"Swim is something you can do.","Which one could you do right now?"],
-["The hot sun shone on the beach. Which word describes the sun?",["hot","shone","beach","the"],"'Hot' tells us what the sun was like.","Which word tells you what the sun was like?"],
-["Which word is spelled correctly?",["friend","frend","freind","frient"],"Friend has 'ie' in the middle: f-r-i-e-n-d.","A friend is there to the END. The word ends in 'end'."],
-["What is the short way to write do not?",["don't","dont","do'nt","d'not"],"The apostrophe takes the place of the missing 'o'.","The apostrophe goes where a letter is missing."],
-["Which word always needs a capital letter?",["Sydney","park","tree","bird"],"Sydney is the name of a place, so it always starts with a capital letter.","Names of people and places always get a capital."],
-["Add -ing to hop. Which is correct?",["hopping","hoping","hopeing","hoppying"],"Short words like hop double the last letter: hopping.","Hop is short, with one vowel and one letter after it. Double that last letter!"],
-["Which is the best describing word for a scary forest?",["dark","happy","pink","tidy"],"A dark forest sounds spooky. The other words don't make it scary.","Which word would make you feel a bit nervous?"],
-["Which sentence uses 'and' to join two ideas?",["I ate my lunch and then I played.","I ate my lunch.","Then I played.","Lunch and."],"'And' joins 'I ate my lunch' with 'then I played'.","Look for two ideas in one sentence."],
-["Which is the most exciting way to start a story?",["Crash! A spaceship landed in my backyard.","This is my story.","The end.","I like cats."],"Starting with a sound word and some action makes the reader want to keep going.","Which one makes you want to know what happens next?"],
-["Which word tells us how a character feels?",["nervous","table","quickly","under"],"Nervous is a feeling word.","Which one could describe you before a test?"],
-["Which word could replace 'said' to show someone is sad?",["sobbed","giggled","cheered","sang"],"Sobbed means crying hard, so it shows sadness.","Which word sounds like crying?"],
-["A story needs a beginning, a middle and an ___",["end","title","picture","page"],"Every story has a beginning, a middle and an end.","What comes last in a story?"],
-["What usually happens in the middle of a story?",["A problem happens.","Everyone says goodbye.","The title is written.","Nothing happens."],"The middle is where the problem or adventure happens. The end fixes it.","What makes a story exciting?"],
-["Which word in the middle of this sentence needs a capital letter?\nOn saturday we went to the zoo.",["saturday","went","zoo","we"],"Days of the week always start with a capital letter: Saturday.","Which word is the name of a day?"],
-{t:"order",q:"Put the words in order to make a sentence.",items:["The","dog","ran","to","the","park."],h:"Which word has the capital letter? Which has the full stop?",e:"The dog ran to the park."},
-{t:"order",q:"Put the story in order.",items:["Sam planted a seed.","He watered it every day.","A little shoot came up.","It grew into a tall sunflower."],h:"What has to happen before anything can grow?",e:"Plant, water, shoot, sunflower."},
-{t:"multi",q:"Tap every noun (naming word).",items:["teacher","run","apple","quickly","school","sing"],ok:[0,2,4],h:"A noun is a person, a place or a thing.",e:"Teacher (a person), apple (a thing) and school (a place) are nouns."},
-{t:"num",q:"How many syllables (beats) are in elephant?",a:"3",h:"Clap it out slowly.",e:"El-e-phant has 3 beats."},
-{t:"num",q:"How many words in this sentence start with a capital letter?\nOn Monday, Ella and Tom went to Bondi Beach.",a:"6",h:"Point at each word and check its first letter.",e:"On, Monday, Ella, Tom, Bondi and Beach: 6 words."}
-]};
-const PASSAGES=[
-{title:"The Lost Kite",kind:"Fiction",text:"Ella and her grandpa took her red kite to the beach. The wind was strong, and the kite flew higher than the seagulls.\nSuddenly the string slipped through Ella's fingers. The kite floated away over the sand dunes. Ella's eyes filled with tears.\nGrandpa held her hand and they walked along the shore. Behind the dunes they found the kite tangled in a bush. 'It just wanted to explore,' Grandpa said with a wink. Ella laughed and hugged the kite all the way home.",qs:[
-["Who went to the beach with Ella?",["her grandpa","her mum","her brother","her friend"],"The first sentence says Ella went with her grandpa.","Look at the very first sentence."],
-["Why did the kite fly away?",["The string slipped through Ella's fingers.","A seagull grabbed it.","Grandpa let it go.","It broke in half."],"The story says the string slipped through Ella's fingers.","Find the word 'Suddenly'. What happened next?"],
-["How did Ella feel when the kite flew away?",["sad","excited","angry","sleepy"],"Her eyes filled with tears, which shows she was sad.","What happens to your eyes when you are upset?"],
-["What does 'tangled' mean in this story?",["caught and twisted up","broken into pieces","painted","folded neatly"],"The kite's string was caught and twisted in the bush.","Think about a kite string stuck in a bush."],
-["Why do you think Grandpa winked?",["He was making a joke to cheer Ella up.","He had sand in his eye.","He was very tired.","He wanted to go home."],"Kites can't really want to explore. Grandpa was joking to make Ella smile.","Can a kite really want to explore?"]]},
-{title:"Koalas",kind:"Non-fiction",text:"Koalas live in eucalyptus forests in eastern Australia. They spend most of their lives up in the trees.\nKoalas eat eucalyptus leaves and almost nothing else. The leaves give them very little energy, so koalas sleep for up to 20 hours a day!\nA baby koala is called a joey. When it is born, it is about the size of a jellybean. It lives in its mother's pouch for about six months. Koalas are not bears. They are marsupials, like kangaroos.",qs:[
-["What do koalas eat?",["eucalyptus leaves","grass","insects","fish"],"Koalas eat eucalyptus leaves and almost nothing else.","Look at the second paragraph."],
-["Why do koalas sleep so much?",["Their food gives them very little energy.","They are bored.","It is always night-time.","They are scared."],"The leaves give koalas very little energy, so they sleep a lot.","Find the word 'so' in the second paragraph."],
-["What is a baby koala called?",["a joey","a cub","a kit","a calf"],"A baby koala is called a joey, just like a baby kangaroo.","Look at the last paragraph."],
-["How big is a koala joey when it is born?",["about the size of a jellybean","as big as a cat","as big as its mother","as big as a football"],"The text says a newborn joey is about the size of a jellybean.","Find the part about when the joey is born."],
-["Which sentence is TRUE?",["Koalas are marsupials.","Koalas are bears.","Koalas live in the desert.","Koalas sleep for 2 hours a day."],"The text says koalas are not bears. They are marsupials.","Check each sentence against the text."]]},
-{title:"The Big Splash",kind:"Fiction",text:"Max had new white shoes. 'Please keep them clean,' said Mum as they walked to school.\nMax stepped around the first puddle. He jumped over the second puddle. But the third puddle was as big as a pond. Max took a deep breath and leapt.\nSPLASH! He landed right in the middle. Muddy water covered his shoes and socks. Max looked at Mum. Mum looked at Max. Then they both started to giggle. 'At least they're not boring white shoes anymore,' said Mum.",qs:[
-["What colour were Max's shoes at the start?",["white","brown","black","red"],"The first sentence says Max had new white shoes.","Look at the first sentence."],
-["How many puddles did Max get past without getting wet?",["2","1","3","0"],"He stepped around the first one and jumped over the second one. That's 2.","What did Max do at the first and second puddles?"],
-["The puddle was 'as big as a pond'. What does that tell us?",["It was very big.","It had fish in it.","It was very small.","It was blue."],"Saying it was as big as a pond shows it was very large.","How big is a pond compared to a puddle?"],
-["How did Mum react at the end?",["She laughed.","She shouted.","She cried.","She walked away."],"Max and Mum both started to giggle.","Look at what Max and Mum did after they looked at each other."],
-["What is the best title for this story?",["The Big Splash","Max Goes Shopping","The Lost Shoes","A Rainy Night"],"The most important moment is Max splashing into the puddle.","What is the main thing that happens?"]]},
-{title:"How a Butterfly Grows",kind:"Non-fiction",text:"A butterfly starts life as a tiny egg on a leaf. Out of the egg comes a hungry caterpillar. The caterpillar eats and eats, and grows bigger every day.\nWhen it is big enough, it makes a hard case around itself called a chrysalis. Inside, something amazing happens. The caterpillar changes.\nAfter a few weeks, the chrysalis opens and a butterfly crawls out. It waits for its wings to dry, then flies away to find flowers.",qs:[
-["What comes out of the egg?",["a caterpillar","a butterfly","a chrysalis","a flower"],"A hungry caterpillar comes out of the egg.","Look at the second sentence."],
-["What is a chrysalis?",["a hard case the caterpillar makes","a kind of leaf","a baby butterfly's food","a type of flower"],"The text says the caterpillar makes a hard case called a chrysalis.","Find the word 'chrysalis'. What comes just before it?"],
-{t:"order",q:"Put the butterfly's life in order.",items:["egg","caterpillar","chrysalis","butterfly"],h:"What does it start as? Look back at the text.",e:"Egg, caterpillar, chrysalis, butterfly."},
-["What does the butterfly do before it flies away?",["waits for its wings to dry","eats the leaf","lays an egg","sleeps for a year"],"It waits for its wings to dry, then flies away.","Look at the very last sentence."],
-["Why does the writer say 'something amazing happens'?",["The caterpillar turns into a butterfly.","The leaf grows.","The egg breaks.","It starts to rain."],"Inside the chrysalis the caterpillar changes into a butterfly, which is amazing!","What changes inside the chrysalis?"]]},
-{title:"The New Girl",kind:"Fiction",text:"On Monday a new girl named Priya joined Ben's class. She stood by the door, holding her bag very tightly. She didn't say a word.\nAt lunch, Priya sat alone under the big tree. Ben remembered his own first day at school, when he had felt the same way.\nHe walked over and held out half of his orange. 'Do you want to play tag?' he asked. Priya smiled for the first time all day. By home time, they were best friends.",qs:[
-["When did Priya join the class?",["Monday","Friday","Sunday","Wednesday"],"The first words are 'On Monday'.","Look at the first two words."],
-["How was Priya feeling at the start?",["nervous","cross","silly","sleepy"],"Holding her bag tightly and not speaking shows she was nervous.","Why would someone hold their bag tightly and not talk?"],
-["Why did Ben understand how Priya felt?",["He had felt the same on his first day.","His mum told him.","Priya told him.","He saw it on TV."],"Ben remembered his own first day, when he felt the same way.","Find the word 'remembered'."],
-["What did Ben share with Priya?",["half of his orange","his sandwich","his hat","his ball"],"He held out half of his orange.","Look at the last paragraph."],
-["Which word best describes Ben?",["kind","lazy","shy","rude"],"Ben shared his food and invited Priya to play, which is kind.","What did Ben do to help Priya?"]]},
-{title:"Where Does Rubbish Go?",kind:"Non-fiction",text:"Every week, families put out their bins. But where does the rubbish go?\nThings in the yellow-lid bin, like bottles, cans and paper, go to a recycling centre. There, machines sort them, and they are turned into new things. An old drink bottle might become a new bottle, or even part of a jumper!\nThings in the red-lid bin go to the tip, where they are buried in the ground. Recycling means less rubbish in the ground and fewer trees cut down for paper.",qs:[
-["Which bin do bottles and cans go in?",["the yellow-lid bin","the red-lid bin","the green-lid bin","the blue box"],"Bottles, cans and paper go in the yellow-lid bin.","Look at the second paragraph."],
-["What could an old drink bottle become?",["part of a jumper","a sandwich","a tree","a rock"],"The text says a drink bottle might become part of a jumper.","Find the words 'drink bottle'."],
-["Where does rubbish from the red-lid bin go?",["to the tip","to the recycling centre","to the ocean","back to the shop"],"Red-lid bin rubbish goes to the tip and is buried.","Look at the last paragraph."],
-["Why is recycling good?",["Less rubbish goes into the ground.","It makes bins heavier.","It uses more paper.","It makes rubbish smell nice."],"Recycling means less rubbish in the ground and fewer trees cut down.","Look at the very last sentence."],
-["What is this text mostly about?",["where our rubbish goes","how to make a jumper","cutting down trees","buying new bins"],"The whole text explains where rubbish goes after we put out the bins.","Look at the title and the first paragraph."]]}
-];
+/* Questions live in questions.js (window.BRAINY). */
+const BANK=window.BRAINY.bank,PASSAGES=window.BRAINY.passages;
 /* ================= GAME DATA ================= */
 const PAIRS={same:[["big","large"],["small","tiny"],["happy","glad"],["fast","quick"],["shut","close"],["begin","start"],["shout","yell"],["angry","cross"],["smart","clever"],["scared","afraid"],["rock","stone"],["jump","leap"],["pretty","lovely"],["gift","present"],["sad","unhappy"]],
 opp:[["hot","cold"],["up","down"],["full","empty"],["happy","sad"],["open","closed"],["early","late"],["light","dark"],["wet","dry"],["push","pull"],["loud","quiet"],["fast","slow"],["win","lose"],["old","new"],["day","night"],["above","below"]]};
@@ -593,7 +390,7 @@ const on=(id,fn)=>{const el=g(id);if(el)el.onclick=fn};
 /* ================= HOME ================= */
 function home(){
  leave();const d=store.d;document.documentElement.style.removeProperty("--sc");
- const card=k=>{const s=SUBJ[k],b=d[k],open=b>=12,isW=k==="writing";return `<button class="isle" data-s="${k}" style="--c:${s.col};${s.dark?"--ct:#2b2100":""}">${island(s.col,k)}<div class="tx"><h2>${s.name}</h2><span class="skill">${s.skill}</span><p>${s.blurb}</p><div class="st">${chest(open,0)}<span>${isW?`${d.stories.length} ${d.stories.length===1?"story":"stories"} written${b!==undefined?` · Toolkit best ${b}/15`:""}`:b!==undefined?`Best timed test: ${b}/15${open?" · chest opened!":""}`:"Score 12+ in a timed test to open the chest"}</span></div></div></button>`};
+ const card=k=>{const s=SUBJ[k],b=d[k],open=b>=12,isW=k==="writing";return `<button class="isle" data-s="${k}" style="--c:${s.col};${s.dark?"--ct:#2b2100":""}">${island(s.col,k)}<div class="tx"><h2>${s.name}</h2><span class="skill">${s.skill}</span><p>${s.blurb}</p><div class="st">${chest(open,0)}<span>${k!=="mixed"?`<b class="seen">${k==="reading"?`${seenCount(k)} of ${poolSize(k)} passages read`:`${seenCount(k)} of ${poolSize(k)} questions done`}</b>`:""}${isW?`${d.stories.length} ${d.stories.length===1?"story":"stories"} written${b!==undefined?` · Toolkit best ${b}/15`:""}`:b!==undefined?`Best timed test: ${b}/15${open?" · chest opened!":""}`:"Score 12+ in a timed test to open the chest"}</span></div></div></button>`};
  const gbest={volcano:d.lightning?`Best: ${d.lightning} in a minute`:"",match:d.match_same||d.match_opp?`Fewest moves: ${[d.match_same&&"same "+d.match_same,d.match_opp&&"opposites "+d.match_opp].filter(Boolean).join(", ")}`:"",sudoku:d.sudoku?`Puzzles solved: ${d.sudoku}`:"",riddle:d.riddle?`Best: ${d.riddle}/18`:"",dice:d.dice?`Stories rolled: ${d.dice}`:""};
  app.innerHTML=`<div class="sea"><div class="wrap"><div class="top"><a class="allg" href="../" aria-label="All games"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>All games</a>${window.KBG?`<span class="who">${KBG.avatarSvg(KBG.current().avatar)}<span>${esc(KBG.current().name)}</span><a href="../">Change</a></span>`:""}</div><h1>Brainy Islands</h1><p class="sub">A treasure hunt of brain puzzles for clever 6-year-olds. Year 1 entry test practice across all five skills.</p>
  <div class="ctrl"><div class="seg"><button data-m="practice" class="${mode==="practice"?"on":""}">Practice</button><button data-m="test" class="${mode==="test"?"on":""}">Timed test</button></div>
@@ -613,10 +410,26 @@ function home(){
 }
 
 /* ================= QUIZ ENGINE ================= */
-const norm=(r,s,p)=>Array.isArray(r)?{t:"mc",q:r[0],opts:r[1],e:r[2],h:r[3],v:r[4],s,p}:{...r,s,p};
+const norm=(r,s,p)=>({...r,s,p});
 function inst(n){const q={...n};if(q.t==="mc")q.o=shuffle(q.opts.map((t,i)=>({t,ok:i===0})));if(q.t==="order"){let d;do{d=shuffle(range(q.items.length))}while(d.every((x,i)=>x===i));q.disp=d}if(q.t==="multi")q.disp=shuffle(range(q.items.length));return q}
-function pick(s,mc,other){const all=BANK[s].map(r=>norm(r,s));return shuffle([...shuffle(all.filter(q=>q.t==="mc")).slice(0,mc),...shuffle(all.filter(q=>q.t!=="mc")).slice(0,other)])}
-function pickReading(n,per){return shuffle(range(PASSAGES.length)).slice(0,n).flatMap(pi=>{const qs=PASSAGES[pi].qs.map(r=>norm(r,"reading",pi));const keep=shuffle(range(qs.length)).slice(0,per).sort((a,b)=>a-b);return keep.map(i=>qs[i])})}
+/* Each player remembers which questions they have answered (store.d.seen) and which passages they have read
+   (store.d.seenP). New sets take unseen questions first; when a bank runs out, that bank starts a fresh round. */
+const seenList=k=>{store.d.seen=store.d.seen||{};return store.d.seen[k]||(store.d.seen[k]=[])};
+function markSeen(q){if(!q||!q.id)return;const k=q.p!==undefined?"reading":q.s,a=seenList(k);if(!a.includes(q.id))a.push(q.id);
+ if(q.p!==undefined){const pa=store.d.seenP||(store.d.seenP=[]),pid=PASSAGES[q.p].id;if(!pa.includes(pid))pa.push(pid)}}
+function pick(s,n,otherWant){const pool=BANK[s],seen=new Set(seenList(s));let fresh=pool.filter(q=>!seen.has(q.id));
+ if(fresh.length<n){store.d.seen[s]=[];store.d.rounds=store.d.rounds||{};store.d.rounds[s]=(store.d.rounds[s]||0)+1;fresh=pool.slice()}
+ const out=[],per={};let other=0;
+ const add=(q,strict)=>{if(out.includes(q))return;const f=q.tpl||"";if(strict){if(f&&(per[f]||0)>=2)return;const o=q.t!=="mc";if(o&&other>=otherWant)return;if(!o&&out.length-other>=n-otherWant)return}out.push(q);if(f)per[f]=(per[f]||0)+1;if(q.t!=="mc")other++};
+ const order=shuffle(fresh);for(const q of order){if(out.length>=n)break;add(q,true)}
+ for(const q of order){if(out.length>=n)break;add(q,false)}
+ for(const q of shuffle(pool)){if(out.length>=n)break;add(q,false)}
+ store.save();return shuffle(out).map(q=>norm(q,s))}
+function pickReading(n,per){const seenP=new Set(store.d.seenP||[]);let fresh=range(PASSAGES.length).filter(i=>!seenP.has(PASSAGES[i].id));
+ if(fresh.length<n){store.d.seenP=[];store.d.seen=store.d.seen||{};store.d.seen.reading=[];fresh=range(PASSAGES.length)}
+ return shuffle(fresh).slice(0,n).flatMap(pi=>{const qs=PASSAGES[pi].qs.map(r=>norm(r,"reading",pi));const keep=shuffle(range(qs.length)).slice(0,per).sort((a,b)=>a-b);return keep.map(i=>qs[i])})}
+const poolSize=k=>k==="reading"?PASSAGES.length:k==="mixed"?0:BANK[k].length;
+const seenCount=k=>k==="reading"?(store.d.seenP||[]).length:(seenList(k)).length;
 const empty=q=>q.t==="mc"?null:q.t==="num"?"":[];
 const has=(q,v)=>q.t==="mc"?v!==null:q.t==="num"?v!=="":q.t==="order"?v.length===q.items.length:v.length>0;
 const right=(q,v)=>{if(!has(q,v))return false;if(q.t==="mc")return q.o[v].ok;if(q.t==="num")return String(+v)===q.a;if(q.t==="order")return v.every((x,i)=>x===i);return v.length===q.ok.length&&q.ok.every(i=>v.includes(i))};
@@ -625,7 +438,7 @@ const yourText=(q,v)=>!has(q,v)?"Not answered":q.t==="mc"?optHTML(q.o[v].t):q.t=
 
 function start(subj,qs){
  leave();
- if(!qs){const P={maths:()=>pick("maths",10,5),verbal:()=>pick("verbal",11,4),nonverbal:()=>pick("nonverbal",11,4),reading:()=>pickReading(3,5),writing:()=>pick("writing",10,5),mixed:()=>[...pickReading(1,3),...shuffle([...pick("maths",3,1),...pick("verbal",3,1),...pick("nonverbal",3,1)])]};qs=P[subj]().map(inst)}
+ if(!qs){const P={maths:()=>pick("maths",15,5),verbal:()=>pick("verbal",15,4),nonverbal:()=>pick("nonverbal",15,4),reading:()=>pickReading(3,5),writing:()=>pick("writing",15,5),mixed:()=>[...pickReading(1,3),...shuffle([...pick("maths",4,1),...pick("verbal",4,1),...pick("nonverbal",4,1)])]};qs=P[subj]().map(inst)}
  S={subj,mode:qs.redo?"practice":mode,qs,ans:qs.map(empty),flag:qs.map(()=>false),tries:qs.map(()=>0),status:qs.map(()=>null),elim:qs.map(()=>null),i:0,t0:Date.now(),left:TIME,done:false,spoken:-1};
  if(S.mode==="test")testTick();
  quiz();
@@ -673,13 +486,14 @@ function pickMC(k){const j=S.i;if(S.mode==="practice"){if(S.status[j]||S.elim[j]
 function key(d){const j=S.i,q=S.qs[j];if(q.t!=="num"||(S.mode==="practice"&&S.status[j]))return;let v=S.ans[j];if(d==="del")v=v.slice(0,-1);else if(d==="clr")v="";else if(v.length<3)v=(v==="0"?"":v)+d;S.ans[j]=v;quiz()}
 function check(){
  const j=S.i,q=S.qs[j],v=S.ans[j];if(S.mode!=="practice"||S.status[j]||!has(q,v))return;
- if(right(q,v)){S.status[j]=S.tries[j]?"hint":"first";sGood()}
+ if(right(q,v)){S.status[j]=S.tries[j]?"hint":"first";markSeen(q);sGood()}
  else if(S.tries[j]===0){S.tries[j]=1;if(q.t==="mc")S.elim[j]=v;S.ans[j]=q.t==="multi"?v:empty(q);sBad();if(store.d.auto)say("Have another go. Hint: "+spk(q.h))}
- else{S.status[j]="miss";sBad()}
+ else{S.status[j]="miss";markSeen(q);sBad()}
  quiz()}
 function finish(){
  if(S.done)return;S.done=true;drop();clearInterval(tick);closeModal();hush();
  const prac=S.mode==="practice",tot=S.qs.length;
+ if(!prac)S.qs.forEach((q,j)=>{if(has(q,S.ans[j]))markSeen(q)});store.save();
  const ok=S.qs.map((q,j)=>prac?!!S.status[j]&&S.status[j]!=="miss":right(q,S.ans[j]));
  const nRight=ok.filter(Boolean).length,first=S.status.filter(x=>x==="first").length,hinted=S.status.filter(x=>x==="hint").length;
  const pct=Math.round((prac?first+hinted*.5:nRight)/tot*100),secs=Math.round((Date.now()-S.t0)/1000);

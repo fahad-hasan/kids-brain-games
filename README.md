@@ -14,7 +14,7 @@ Live: https://fahad-hasan.github.io/kids-brain-games/
 | `brickville/` | Brickville | Obby Tower (sequencing and timing), Escape Rooms (deduction, number patterns, logic), Tycoon Town (money maths, planning ahead), Colour Switch (timing, thinking steps ahead), Castle Defence (spatial strategy) |
 | `flip-find/` | Flip & Find | Memory (4×4 pairs; Easy peek, Normal, Tricky look-alike colours) |
 | `clue-club/` | Clue Club | Rule Detective (test ideas to find a hidden rule), Who Did It? (weigh evidence, ignore unreliable witnesses); every puzzle generated fresh, with a per-player list of seen puzzles so nothing repeats |
-| `brainy-islands/` | Brainy Islands | Year 1 entry test practice: Maths, Verbal Reasoning, Non-Verbal Reasoning, English Comprehension and Creative Writing islands, timed test or practice with hints, read-aloud, and five skill games (Volcano Dash, Word Match, Shape Sudoku, Who Am I?, Story Dice). Saves progress as it goes, so it resumes after being closed |
+| `brainy-islands/` | Brainy Islands | Year 1 entry test practice: Maths, Verbal Reasoning, Non-Verbal Reasoning, English Comprehension and Creative Writing islands, timed test or practice with hints, read-aloud, and five skill games (Volcano Dash, Word Match, Shape Sudoku, Who Am I?, Story Dice). Saves progress as it goes, so it resumes after being closed. About 2,800 questions in `brainy-islands/questions.js` (run `node brainy-islands/check-questions.js` after editing); each player gets unseen questions first |
 | `puzzle-pond/` | Puzzle Pond | Gold Fish Drop (predicting moving fish, timing), Fish Market (exact weights, sharing equally), Current Maze (cause and effect, steering by flipping currents); every pond generated fresh with no repeats |
 
 ## Players and scores
