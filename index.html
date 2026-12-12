@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Kids Brain Games</title>
 <meta name="description" content="Fun games that practise patterns, planning, memory and problem solving.">
 <meta name="theme-color" content="#1b2a8f">
@@ -14,7 +14,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Brain Games">
 <link rel="preload" href="fonts/baloo2-800.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* no pinch or double-tap zoom: iPadOS ignores user-scalable=no, so stop its zoom gestures directly */["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));document.addEventListener("touchmove",e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});</script>
 <style>
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 @font-face { font-family: "Baloo 2"; font-weight: 600; font-display: swap; src: url("fonts/baloo2-600.woff2") format("woff2"); }
 @font-face { font-family: "Baloo 2"; font-weight: 800; font-display: swap; src: url("fonts/baloo2-800.woff2") format("woff2"); }
 

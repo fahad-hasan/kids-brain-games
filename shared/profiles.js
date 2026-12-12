@@ -114,3 +114,21 @@
   };
   window.KBG = KBG;
 })();
+
+/* Keep the screen awake while any game is open and on screen (Screen Wake Lock API).
+   The browser drops the lock when the app goes to the background; we ask again when it comes back,
+   and on the first tap, since some browsers only allow it after the child has touched the screen. */
+(function () {
+  if (!('wakeLock' in navigator)) return;
+  let lock = null;
+  async function keepAwake() {
+    if (lock || document.visibilityState !== 'visible') return;
+    try {
+      lock = await navigator.wakeLock.request('screen');
+      lock.addEventListener('release', () => { lock = null; });
+    } catch (e) { lock = null; }
+  }
+  document.addEventListener('visibilitychange', keepAwake);
+  ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, keepAwake, { passive: true }));
+  keepAwake();
+})();

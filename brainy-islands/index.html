@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Brainy Islands</title>
 <meta name="description" content="A treasure hunt of brain puzzles for clever 6-year-olds: maths, words, puzzles, reading and stories.">
 <meta name="theme-color" content="#1f8fd6">
@@ -15,7 +15,9 @@
 <meta name="apple-mobile-web-app-title" content="Brainy Islands">
 <link rel="preload" href="../fonts/andika-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/baloo2-800.woff2" as="font" type="font/woff2" crossorigin>
+<script>/* no pinch or double-tap zoom: iPadOS ignores user-scalable=no, so stop its zoom gestures directly */["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));document.addEventListener("touchmove",e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});</script>
 <style>
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 @font-face{font-family:"Andika";font-weight:400;font-display:swap;src:url("../fonts/andika-400.woff2") format("woff2")}
 @font-face{font-family:"Andika";font-weight:700;font-display:swap;src:url("../fonts/andika-700.woff2") format("woff2")}
 @font-face{font-family:"Baloo 2";font-weight:600;font-display:swap;src:url("../fonts/baloo2-600.woff2") format("woff2")}
