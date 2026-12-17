@@ -1,6 +1,7 @@
 // Kids Brain Games service worker: caches every game so the whole collection plays offline.
 // When you add a game or change any file: add new files to FILES and bump VERSION.
-const VERSION = 'v16';
+// Games always open from the saved copy, so a change shows up the second time a game is opened online.
+const VERSION = 'v17';
 const CACHE = 'kids-brain-games-' + VERSION;
 const FILES = [
   './',
@@ -46,8 +47,17 @@ const FILES = [
   './brainy-islands/icon.png'
 ];
 
+// Fetch from the network, skipping the browser's short-term cache, and give up after `ms`.
+const fetchFresh = (req, ms) => Promise.race([
+  fetch(req, { cache: 'no-cache' }),
+  new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))
+]);
+
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // 'reload' makes sure a new version saves new files, not copies from the browser's short-term cache.
+  e.waitUntil(caches.open(CACHE)
+    .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -58,22 +68,47 @@ self.addEventListener('activate', e => {
   );
 });
 
+// Find the saved copy of a page, however its address is written (with or without a
+// trailing slash, index.html or ?source=...).
+async function savedPage(cache, url) {
+  const path = url.origin + url.pathname;
+  const tries = [path, path.endsWith('/') ? path + 'index.html' : null, path.replace(/index\.html$/, '')].filter(Boolean);
+  for (const t of tries) { const hit = await cache.match(t, { ignoreSearch: true }); if (hit) return hit; }
+  return null;
+}
+
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  // Pages: network first so updates show up, cached copy when offline.
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+
+  // Pages: open the saved copy straight away, so Wi-Fi with no internet (or a weak signal)
+  // can never leave a game stuck on a blank screen. A fresh copy is fetched quietly in the
+  // background and is used the next time the game opens.
   if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req).then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy));
+    e.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      // A game folder opened without its final '/' (…/brainy-islands): send it to the proper
+      // address, so the page's own files (like questions.js) are found.
+      if (!url.pathname.endsWith('/') && !/\.\w+$/.test(url.pathname) && await cache.match(url.origin + url.pathname + '/'))
+        return Response.redirect(url.origin + url.pathname + '/' + url.search, 302);
+      const saved = await savedPage(cache, url);
+      const update = fetchFresh(req, 10000).then(res => {
+        if (res.ok && !res.redirected) cache.put(url.origin + url.pathname, res.clone());
         return res;
-      }).catch(() => caches.match(req, { ignoreSearch: true }))
-    );
+      });
+      if (saved) { e.waitUntil(update.catch(() => {})); return saved; }
+      try { return await update; }
+      catch (err) {
+        return (await cache.match('./', { ignoreSearch: true })) ||
+          new Response('<!doctype html><meta name="viewport" content="width=device-width"><body style="font:20px sans-serif;padding:24px">You\'re offline. Open the games once with internet so they can be saved on this device.</body>', { headers: { 'Content-Type': 'text/html' } });
+      }
+    })());
     return;
   }
-  // Everything else: cache first, then network (and keep a copy).
-  e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
+
+  // Everything else: saved copy first, then the network (and keep a copy).
+  e.respondWith(caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;
   })));
